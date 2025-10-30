@@ -1,0 +1,67 @@
+Part (c): Transaction Management (Spring + Hibernate)
+Entities
+
+java
+Copy code
+@Entity
+public class Account {
+    @Id
+    private int id;
+    private String holderName;
+    private double balance;
+
+    // getters & setters
+}
+DAO Layer
+
+java
+Copy code
+@Repository
+public class AccountDAO {
+    @PersistenceContext
+    private EntityManager em;
+
+    public Account findById(int id) {
+        return em.find(Account.class, id);
+    }
+
+    public void update(Account acc) {
+        em.merge(acc);
+    }
+}
+Service Layer
+
+java
+Copy code
+@Service
+public class BankService {
+
+    @Autowired
+    private AccountDAO accountDAO;
+
+    @Transactional
+    public void transferMoney(int fromId, int toId, double amount) {
+        Account from = accountDAO.findById(fromId);
+        Account to = accountDAO.findById(toId);
+
+        from.setBalance(from.getBalance() - amount);
+        to.setBalance(to.getBalance() + amount);
+
+        accountDAO.update(from);
+        accountDAO.update(to);
+
+        System.out.println("Transaction successful!");
+    }
+}
+Main Application
+
+java
+Copy code
+@SpringBootApplication
+public class BankApp {
+    public static void main(String[] args) {
+        ApplicationContext context = SpringApplication.run(BankApp.class, args);
+        BankService service = context.getBean(BankService.class);
+        service.transferMoney(1, 2, 5000);
+    }
+}
